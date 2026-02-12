@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CareerClimb - AI Career Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+  margin:0;
+  font-family:Segoe UI;
+  background:linear-gradient(135deg,#4F46E5,#06B6D4);
+  color:white;
+  overflow-x:hidden;
+}
+
+/* HEADER */
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px 40px;
+  background:rgba(0,0,0,0.2);
+}
+
+.logo{
+  font-size:24px;
+  font-weight:bold;
+}
+.logo span{ color:#FFD700; }
+
+nav button{
+  margin:5px;
+  padding:8px 15px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+  background:white;
+  color:#4F46E5;
+  font-weight:bold;
+}
+
+section{
+  display:none;
+  padding:40px;
+  animation:fade 0.5s ease-in-out;
+}
+
+@keyframes fade{
+  from{opacity:0; transform:translateY(10px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+input,select,textarea{
+  padding:10px;
+  margin:10px 0;
+  width:100%;
+  border:none;
+  border-radius:6px;
+}
+
+textarea{
+  height:120px;
+  resize:none;
+}
+
+button.primary{
+  background:#FFD700;
+  color:black;
+  padding:10px 20px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.card{
+  background:rgba(255,255,255,0.15);
+  padding:20px;
+  border-radius:10px;
+  margin:15px 0;
+  backdrop-filter:blur(8px);
+}
+
+.dashboard-box{
+  display:inline-block;
+  width:200px;
+  margin:15px;
+  padding:20px;
+  background:white;
+  color:#4F46E5;
+  border-radius:10px;
+  text-align:center;
+  font-weight:bold;
+}
+
+.feedback{
+  margin-top:15px;
+  padding:10px;
+  border-radius:8px;
+  font-weight:bold;
+}
+.good{ background:#22c55e; }
+.average{ background:#facc15; color:black; }
+.poor{ background:#ef4444; }
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🚀 Career<span>Climb</span></div>
+  <nav id="navbar" style="display:none;">
+    <button onclick="showSection('home')">Home</button>
+    <button onclick="showSection('skills')">Skills</button>
+    <button onclick="showSection('dashboard')">Dashboard</button>
+    <button onclick="showSection('interview')">Interview</button>
+    <button onclick="showSection('profile')">User</button>
+    <button onclick="logout()">Logout</button>
+  </nav>
+</header>
+
+<!-- LOGIN -->
+<section id="login" style="display:block;">
+  <h2>Login / Register</h2>
+  <input type="text" id="username" placeholder="Enter Username">
+  <input type="password" id="password" placeholder="Enter Password">
+  <button class="primary" onclick="login()">Enter CareerClimb</button>
+</section>
+
+<!-- HOME -->
+<section id="home">
+  <h2>Welcome to CareerClimb</h2>
+  <div class="card">
+    AI Based Career Path & Skill Gap Analyzer Platform 🚀
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <h2>Skill Gap Analyzer</h2>
+  <input type="text" id="userSkills" placeholder="Example: HTML, CSS">
+  
+  <select id="jobRole">
+    <option>Frontend Developer</option>
+    <option>Backend Developer</option>
+    <option>Data Scientist</option>
+    <option>AI Engineer</option>
+  </select>
+  
+  <button class="primary" onclick="analyze()">Analyze</button>
+  <div id="result"></div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <h2>Your Dashboard</h2>
+  <div class="dashboard-box" id="skillsCount">Skills: 0</div>
+  <div class="dashboard-box" id="missingCount">Missing: 0</div>
+  <div class="dashboard-box" id="roleDisplay">Role: -</div>
+</section>
+
+<!-- INTERVIEW -->
+<section id="interview">
+  <h2>AI Interview Practice</h2>
+
+  <div class="card">
+    <h3 id="questionBox">Click Next to Start</h3>
+
+    <textarea id="answerBox" placeholder="Type your answer here..."></textarea>
+
+    <button class="primary" onclick="submitAnswer()">Submit Answer</button>
+    <button class="primary" onclick="nextQuestion()">Next Question</button>
+
+    <div id="feedbackBox" class="feedback"></div>
+  </div>
+</section>
+
+<!-- PROFILE -->
+<section id="profile">
+  <h2>User Details</h2>
+  <div class="card" id="userDetails"></div>
+</section>
+
+<script>
+let currentUser="";
+let storedSkills=[];
+let missingSkills=[];
+
+/* LOGIN */
+function login(){
+  let user=document.getElementById("username").value;
+  let pass=document.getElementById("password").value;
+
+  if(user && pass){
+    localStorage.setItem("careerUser",user);
+    currentUser=user;
+    document.getElementById("navbar").style.display="block";
+    showSection("home");
+    loadProfile();
+  } else {
+    alert("Enter details");
+  }
+}
+
+function logout(){
+  localStorage.clear();
+  location.reload();
+}
+
+function showSection(id){
+  document.querySelectorAll("section").forEach(sec=>sec.style.display="none");
+  document.getElementById(id).style.display="block";
+}
+
+/* SKILL ANALYZER */
+function analyze(){
+  let skills=document.getElementById("userSkills").value.split(",");
+  let role=document.getElementById("jobRole").value;
+
+  let roleSkills={
+    "Frontend Developer":["HTML","CSS","JavaScript","React"],
+    "Backend Developer":["NodeJS","Express","MongoDB"],
+    "Data Scientist":["Python","Machine Learning","Pandas"],
+    "AI Engineer":["Python","Deep Learning","NLP"]
+  };
+
+  storedSkills=skills.map(s=>s.trim());
+  let required=roleSkills[role];
+  missingSkills=required.filter(skill=>!storedSkills.includes(skill));
+
+  document.getElementById("result").innerHTML=
+    "<div class='card'><b>Missing Skills:</b> "+missingSkills.join(", ")+"</div>";
+
+  document.getElementById("skillsCount").innerText="Skills: "+storedSkills.length;
+  document.getElementById("missingCount").innerText="Missing: "+missingSkills.length;
+  document.getElementById("roleDisplay").innerText="Role: "+role;
+}
+
+/* INTERVIEW SYSTEM */
+let questions=[
+  {q:"What is HTML?", keywords:["structure","web","elements"]},
+  {q:"Explain JavaScript closures.", keywords:["function","scope","inner"]},
+  {q:"What is Machine Learning?", keywords:["data","model","training"]},
+  {q:"Difference between SQL and NoSQL?", keywords:["database","structured"]},
+  {q:"What is React?", keywords:["component","library","ui"]}
+];
+
+let currentQuestionIndex=0;
+
+function nextQuestion(){
+  let random=Math.floor(Math.random()*questions.length);
+  currentQuestionIndex=random;
+  document.getElementById("questionBox").innerText=
+    questions[random].q;
+  document.getElementById("answerBox").value="";
+  document.getElementById("feedbackBox").innerHTML="";
+}
+
+function submitAnswer(){
+  let answer=document.getElementById("answerBox").value.toLowerCase();
+  let keywords=questions[currentQuestionIndex].keywords;
+  let score=0;
+
+  keywords.forEach(word=>{
+    if(answer.includes(word)){ score++; }
+  });
+
+  let feedback=document.getElementById("feedbackBox");
+
+  if(score>=2){
+    feedback.innerHTML="Excellent Answer ✅";
+    feedback.className="feedback good";
+  }
+  else if(score==1){
+    feedback.innerHTML="Good Attempt 👍 Add more details";
+    feedback.className="feedback average";
+  }
+  else{
+    feedback.innerHTML="Needs Improvement ❌ Try again";
+    feedback.className="feedback poor";
+  }
+}
+
+/* PROFILE */
+function loadProfile(){
+  let user=localStorage.getItem("careerUser");
+  document.getElementById("userDetails").innerHTML=
+    "Username: "+user+"<br>Status: Active Learner 🚀";
+}
+</script>
+
+</body>
+</html>
+
+
+
